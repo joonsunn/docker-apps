@@ -1,29 +1,52 @@
 services:
   db:
+    container_name: postgres
     image: postgres:16
     restart: always
     environment:
-      POSTGRES_DB: my-db
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: password
+      POSTGRES_DB: "${POSTGRES_DB}"
+      POSTGRES_USER: "${POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
     volumes:
       - db_data:/var/lib/postgresql/data
     ports:
       - "5432:5432" # Expose PostgreSQL port to host
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - proxy-net
 
   pgadmin:
+    container_name: pgadmin
     image: dpage/pgadmin4:latest
     restart: always
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@email.com # Change this to your desired email
-      PGADMIN_DEFAULT_PASSWORD: password # Change this to a strong password
+      PGADMIN_DEFAULT_EMAIL: "${PGADMIN_DEFAULT_EMAIL}"
+      PGADMIN_DEFAULT_PASSWORD: "${PGADMIN_DEFAULT_PASSWORD}"
+      PGADMIN_SETUP_SERVER_GROUP: "Docker Servers"
+      PGADMIN_SETUP_SERVER_NAME: "PostgreSQL DB"
+      PGADMIN_SETUP_SERVER_HOST: "db"
+      PGADMIN_SETUP_SERVER_PORT: 5432
+      PGADMIN_SETUP_SERVER_DB: "postgres"
+      PGADMIN_SETUP_SERVER_USERNAME: "postgres"
+      PGADMIN_SETUP_SERVER_PASSWORD: "password"
     ports:
       - "8080:80" # Access pgAdmin on http://localhost:8080
     volumes:
       - pgadmin_data:/var/lib/pgadmin # Persistent storage for pgAdmin configuration
+    networks:
+      - proxy-net
     depends_on:
-      - db # Ensure 'db' service starts before 'pgadmin'
+      db:
+        condition: service_healthy
 
 volumes:
   db_data:
   pgadmin_data:
+
+networks:
+  proxy-net:
+    external: true

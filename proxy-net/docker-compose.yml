@@ -1,0 +1,10 @@
+services:
+  net-dummy:
+    image: hello-world
+    networks:
+      - proxy-net
+
+networks:
+  proxy-net:
+    name: proxy-net
+    driver: bridge
